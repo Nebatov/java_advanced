@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Library App</title>
+
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        h2 { cursor: pointer; background: #eee; padding: 10px; }
+        .section { margin-bottom: 20px; }
+        .content { display: none; padding: 10px; border: 1px solid #ccc; }
+        ul { list-style: none; padding-left: 15px; }
+        li { margin-bottom: 5px; }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+        }
+
+        .modal-content {
+            background: #fff;
+            margin: 10% auto;
+            padding: 20px;
+            width: 60%;
+            max-height: 70%;
+            overflow: auto;
+            border-radius: 8px;
+        }
+
+        .close {
+            float: right;
+            font-size: 20px;
+            cursor: pointer;
+        }
+    </style>
+
+    <script>
+        function toggle(id) {
+            const el = document.getElementById(id);
+            el.style.display = el.style.display === "none" ? "block" : "none";
+        }
+
+        function openModal(content) {
+            document.getElementById("modalText").innerText = content;
+            document.getElementById("modal").style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById("modal").style.display = "none";
+        }
+
+        function fetchJson() {
+    const query = document.getElementById("jsonQuery").value;
+
+    fetch(`/api/fetch/json?query=${encodeURIComponent(query)}`)
+    .then(() => fetch('/api/books/full'))
+    .then(r => r.json())
+    .then(books => {
+        let text = "Books:\n\n";
+
+        books.forEach(b => {
+            text += `${b.title} (ISBN: ${b.isbn})\n`;
+            text += `Authors: ${b.authors.join(", ")}\n\n`;
+        });
+
+        openModal(text);
+    })
+    .catch(err => alert(err));;
+
+}
+
+
+function fetchHtml() {
+    fetch(`/api/fetch/html`)
+        .then(() => fetch('/api/books'))
+        .then(r => r.json())
+        .then(books => {
+            let text = "Books:\n\n";
+
+            books.forEach(b => {
+                text += `${b.title}\n`;
+            });
+
+            openModal(text);
+        })
+        .catch(err => alert(err));
+}
+
+
+
+        // закриття по кліку поза модалкою
+        window.onclick = function(event) {
+            const modal = document.getElementById("modal");
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</head>
+<body>
+
+<h1>Library</h1>
+
+<!-- AUTHORS -->
+<div class="section">
+    <h2 onclick="toggle('authors')">Authors ▼</h2>
+    <div id="authors" class="content">
+        <ul>
+            <li th:each="author : ${authors}">
+                <b th:text="${author.name}"></b>
+                <ul>
+                    <li th:each="bookId : ${author.bookIds}">
+                        Book ID: <span th:text="${bookId}"></span>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- BOOKS -->
+<div class="section">
+    <h2 onclick="toggle('books')">Books ▼</h2>
+    <div id="books" class="content">
+        <ul>
+            <li th:each="book : ${books}">
+                <b th:text="${book.title}"></b>
+                (ISBN: <span th:text="${book.isbn}"></span>)
+                <ul>
+                    <li th:each="authorId : ${book.authorIds}">
+                        Author ID: <span th:text="${authorId}"></span>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<hr>
+
+<!-- FETCH -->
+<div class="section">
+    <h2 onclick="toggle('fetch')">Fetch External Data ▼</h2>
+    <div id="fetch" class="content">
+
+        <div>
+            <label>Search JSON:</label>
+            <input type="text" id="jsonQuery" value="java"/>
+            <button onclick="fetchJson()">Fetch JSON</button>
+        </div>
+
+        <br>
+
+        <div>
+            <button onclick="fetchHtml()">Fetch HTML</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">✖</span>
+        <pre id="modalText"></pre>
+    </div>
+</div>
+
+</body>
+</html>
